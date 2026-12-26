@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="max-age=86400">
+    <title>支付改签差价</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft YaHei";background:#f0f4f9;}
+        .pay-card{width:600px;background:#fff;border-radius:16px;padding:40px;margin:80px auto;}
+        h1{text-align:center;margin-bottom:30px;background:#fff;}
+        .info-item{background:#f8f9fa;padding:14px 18px;border-radius:8px;margin-bottom:12px;font-size:18px;background:#fff;}
+        .diff-text{font-size:24px;color:#f5222d;font-weight:bold;text-align:center;margin:30px 0;background:#fff;}
+        .pay-btn{width:100%;background:#0066ff;color:#fff;border:none;padding:16px;font-size:20px;border-radius:10px;margin-bottom:16px;}
+        .back-link{display:block;text-align:center;font-size:18px;color:#666;text-decoration:none;background:#fff;}
+    </style>
+</head>
+<body>
+    <div class="pay-card">
+        <h1>改签差价支付</h1>
+        <div class="info-item">订单编号：{{ order_sn }}</div>
+        <div class="info-item">原票价：{{ old_price }} 元</div>
+        <div class="info-item">新车票价：{{ new_price }} 元</div>
+        <div class="diff-text">需补差价：{{ diff }} 元</div>
+        <form action="{{ url_for('pay_diff_success') }}" method="post">
+            <input type="hidden" name="order_sn" value="{{ order_sn }}">
+            <input type="hidden" name="new_train_id" value="{{ new_train_id }}">
+            <input type="hidden" name="new_seat_type" value="{{ new_seat_type }}">
+            <input type="hidden" name="old_train_id" value="{{ old_train_id }}">
+            <input type="hidden" name="new_price" value="{{ new_price }}">
+            <button class="pay-btn" type="submit">确认支付差价并完成改签</button>
+        </form>
+        <a href="{{ url_for('my_order') }}" class="back-link">取消，返回我的订单</a>
+    </div>
+</body>
+</html>

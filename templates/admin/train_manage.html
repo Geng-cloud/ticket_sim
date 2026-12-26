@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="max-age=86400">
+    <title>车次管理</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft YaHei";}
+        body{background:#f0f4f9;padding:30px;}
+        .back-link{font-size:20px;color:#0066ff;text-decoration:none;margin-bottom:20px;display:inline-block;}
+        h1{font-size:36px;margin-bottom:24px;}
+        /* 搜索栏 */
+        .search-box{background:#fff;border-radius:12px;padding:20px;margin-bottom:24px;display:flex;gap:12px;align-items:center;}
+        .search-input{width:360px;padding:10px 14px;font-size:17px;border:1px solid #ddd;border-radius:8px;}
+        .search-btn{background:#0066ff;color:#fff;border:none;padding:10px 22px;border-radius:8px;font-size:17px;}
+        .reset-btn{background:#6c757d;color:#fff;border:none;padding:10px 22px;border-radius:8px;font-size:17px;}
+        /* 新增车次卡片 */
+        .add-card{background:#fff;border-radius:16px;padding:28px;margin-bottom:32px;box-shadow:0 4px 20px rgba(0,0,0,0.05);}
+        .add-card h3{font-size:24px;margin-bottom:22px;}
+        .form-row{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:16px;margin-bottom:18px;}
+        .form-row-3{grid-template-columns:1fr 1fr 1fr;}
+        .form-row-2{grid-template-columns:1fr 1fr;}
+        .form-item label{display:block;font-size:18px;margin-bottom:8px;color:#333;}
+        .form-item input{width:100%;padding:10px 12px;font-size:17px;border:1px solid #ddd;border-radius:8px;}
+        .submit-btn{background:#0066ff;color:#fff;border:none;padding:12px 30px;border-radius:8px;font-size:18px;margin-top:10px;}
+        /* 车次列表卡片 */
+        .list-card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 4px 20px rgba(0,0,0,0.05);}
+        .list-card h3{font-size:24px;margin-bottom:20px;}
+        table{width:100%;border-collapse:collapse;}
+        th{background:#0066ff;color:#fff;padding:14px 10px;text-align:center;font-size:19px;}
+        td{padding:14px 10px;text-align:center;border-bottom:1px solid #eee;font-size:17px;}
+        .del-btn{background:#f5222d;color:#fff;border:none;padding:6px 14px;border-radius:6px;}
+        .stop-btn{background:#ff9500;color:#fff;border:none;padding:6px 10px;border-radius:6px;margin-right:4px;}
+        .start-btn{background:#28a745;color:#fff;border:none;padding:6px 10px;border-radius:6px;margin-right:4px;}
+        .status-run{color:#009944;font-weight:bold;}
+        .status-stop{color:#ff6600;font-weight:bold;}
+    </style>
+</head>
+<body>
+    <a href="{{ url_for('dashboard') }}" class="back-link"><i class="fa fa-arrow-left"></i> 返回看板</a>
+    <h1>车次管理</h1>
+
+    <!-- 消息提示框 -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, msg in messages %}
+            <div style="padding:16px;margin-bottom:20px;border-radius:8px;
+            {% if category == 'success' %}background:#dcfce7;color:#166534;border:1px solid #bbf7d0;
+            {% elif category == 'danger' %}background:#fee2e2;color:#991b1b;border:1px solid #fecdd3;{% endif %}">
+                {{ msg }}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+    <!-- 车次搜索区域 -->
+    <div class="search-box">
+        <form action="{{ url_for('train_manage') }}" method="get" style="display:flex;gap:12px;align-items:center;margin:0;">
+            <input class="search-input" type="text" name="keyword" placeholder="搜索车次/车型/出发站/到达站/运行状态" value="{{ keyword }}">
+            <button class="search-btn" type="submit"><i class="fa fa-search"></i> 搜索</button>
+            <a href="{{ url_for('train_manage') }}"><button type="button" class="reset-btn">重置</button></a>
+        </form>
+    </div>
+
+    <!-- 新增车次表单 -->
+    <div class="add-card">
+        <h3>新增车次</h3>
+        <form action="{{ url_for('add_train') }}" method="post">
+    <div class="form-row">
+        <div class="form-item">
+            <label>车次编号</label>
+            <input type="text" name="train_no" required>
+        </div>
+        <div class="form-item">
+            <label>车型</label>
+            <input type="text" name="train_type" required>
+        </div>
+        <div class="form-item">
+            <label>出发站</label>
+            <input type="text" name="start_station" required>
+        </div>
+        <div class="form-item">
+            <label>到达站</label>
+            <input type="text" name="end_station" required>
+        </div>
+    </div>
+    <!-- 核心修改：替换为原生datetime-local选择框，自带日历图标 -->
+    <div class="form-row">
+        <div class="form-item">
+            <label>发车时间</label>
+            <input type="datetime-local" name="start_time" required>
+        </div>
+        <div class="form-item">
+            <label>到达时间</label>
+            <input type="datetime-local" name="end_time" required>
+        </div>
+        <div class="form-item">
+            <label>历时</label>
+            <input type="text" name="duration" placeholder="2小时0分" required>
+        </div>
+        <div class="form-item">
+            <label>二等座价</label>
+            <input type="number" step="0.01" name="second_price" required>
+        </div>
+    </div>
+    <!-- 匹配截图上下两行两列布局 -->
+    <div class="form-row form-row-2">
+        <div class="form-item">
+            <label>二等座余票</label>
+            <input type="number" min="0" name="seat2_num" required>
+        </div>
+        <div class="form-item">
+            <label>一等座价</label>
+            <input type="number" step="0.01" name="first_price" required>
+        </div>
+    </div>
+    <div class="form-row form-row-2">
+        <div class="form-item">
+            <label>一等座余票</label>
+            <input type="number" min="0" name="seat1_num" required>
+        </div>
+        <div class="form-item">
+            <label>商务座余票</label>
+            <input type="number" min="0" name="seat_bus_num" required>
+        </div>
+    </div>
+    <div class="form-row form-row-2">
+        <div class="form-item">
+            <label>商务座价</label>
+            <input type="number" step="0.01" name="business_price" required>
+        </div>
+    </div>
+    <button class="submit-btn" type="submit">提交新增</button>
+</form>
+    </div>
+
+    <!-- 现有车次列表 -->
+    <div class="list-card">
+        <h3>现有车次列表</h3>
+        <table>
+            <thead>
+    <tr>
+        <th style="width:5%">ID</th>
+        <th style="width:6%">车次</th>
+        <th style="width:6%">车型</th>
+        <th style="width:7%">行程</th>
+        <th style="width:12%">发车时间</th>
+        <th style="width:12%">到达时间</th>
+        <th style="width:7%">历时</th>
+        <th style="width:8%">二等座价</th>
+        <th style="width:8%">一等座价</th>
+        <th style="width:8%">商务座价</th>
+        <th style="width:7%">二等座余票</th>
+        <th style="width:7%">一等座余票</th>
+        <th style="width:7%">商务座余票</th>
+        <th style="width:6%">总余票</th>
+        <th style="width:7%">运行状态</th>
+        <th style="width:10%">操作</th>
+    </tr>
+</thead>
+<tbody>
+    {% if trains | length == 0 %}
+    <tr>
+        <td colspan="16">暂无匹配车次数据</td>
+    </tr>
+    {% else %}
+    {% for item in trains %}
+    <tr>
+        <td>{{ item[0] }}</td>
+        <td>{{ item[1] }}</td>
+        <td>{{ item[2] if item[2] is not none else "--" }}</td>
+        <td>{{ item[3] }}→{{ item[4] }}</td>
+        <td>{{ item[5] }}</td>
+        <td>{{ item[6] }}</td>
+        <td>{{ item[7] }}</td>
+        <td>{{ item[8] }}元</td>
+        <td>{{ item[9] }}元</td>
+        <td>{{ item[10] }}元</td>
+        <td>{{ item[13] }}</td>
+        <td>{{ item[14] }}</td>
+        <td>{{ item[15] }}</td>
+        <td>{{ item[11] }}</td>
+        <td>
+            {% if item[12] == 1 %}
+                <span class="status-run">运行中</span>
+            {% else %}
+                <span class="status-stop">停止运行</span>
+            {% endif %}
+        </td>
+        <td>
+            <form action="{{ url_for('train_status') }}" method="post">
+        <input type="hidden" name="train_id" value="{{ item[0] }}">
+        {% if item[12] == 1 %}
+            <button class="stop-btn" name="status" value="停止运行">停止运行</button>
+        {% else %}
+            <button class="start-btn" name="status" value="运行中">恢复运行</button>
+        {% endif %}
+    </form>
+    <a href="{{ url_for('del_train', tid=item[0]) }}" onclick="return confirm('该车次存在任意订单记录将禁止删除，确认尝试删除？')">
+        <button class="del-btn">删除</button>
+    </a>
+        </td>
+    </tr>
+    {% endfor %}
+    {% endif %}
+</tbody>
+        </table>
+    </div>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+<!-- 表单时间校验JS -->
+<script>
+$("form").submit(function(e){
+    let s = $("input[name='start_time']").val();
+    let e = $("input[name='end_time']").val();
+    if(!s || !e){
+        alert("请选择发车和到达时间");
+        e.preventDefault();
+        return;
+    }
+    if(new Date(e) <= new Date(s)){
+        alert("到达时间不能早于发车时间！");
+        e.preventDefault();
+    }
+})
+</script>
+</body>
+</html>

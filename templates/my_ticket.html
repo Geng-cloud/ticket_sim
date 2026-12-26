@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="max-age=86400">
+    <title>我的车票</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft YaHei";}
+        body{background:#f0f4f9;min-height:100vh;}
+        .top-nav{background:#fff;padding:12px 24px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,0.05);}
+        .nav-left{display:flex;align-items:center;gap:30px;font-size:19px;}
+        .nav-logo{font-size:24px;color:#2563eb;font-weight:bold;}
+        .nav-left a{color:#333;text-decoration:none;}
+        .nav-left a.active{color:#2563eb;font-weight:bold;}
+        .nav-right{display:flex;gap:24px;align-items:center;font-size:19px;}
+        .nav-right a{color:#333;text-decoration:none;}
+        .main-wrap{width:94%;max-width:1500px;margin:40px auto;}
+        h2{font-size:34px;margin-bottom:30px;}
+        .empty-box{background:#fff;border-radius:16px;padding:60px;text-align:center;color:#777;font-size:18px;}
+        /* 车票卡片容器 */
+        .ticket-list{display:grid;grid-template-columns:1fr;gap:24px;}
+        /* 单张车票卡片 */
+        .ticket-card{background:#fff;border-radius:16px;padding:30px;box-shadow:0 4px 20px rgba(0,0,0,0.06);}
+        .ticket-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+        /* 左侧发车 */
+        .col-left{text-align:center;min-width:160px;}
+        .time-big{font-size:48px;font-weight:500;color:#111;line-height:1.2;}
+        .station-tag{display:inline-block;background:#eee;padding:4px 10px;border-radius:6px;font-size:15px;color:#555;margin-bottom:8px;}
+        .station-name{font-size:24px;color:#222;}
+        /* 中间车次+状态 */
+        .col-mid{flex:1;text-align:center;padding:0 20px;position:relative;}
+        .train-no{font-size:42px;font-weight:bold;color:#222;position:relative;display:inline-block;}
+        .duration{font-size:22px;margin-top:10px;}
+        .text-green{color:#00a830;font-weight:bold;}
+        .text-orange{color:#f97316;font-weight:bold;}
+        /* 右侧到达 */
+        .col-right{text-align:center;min-width:160px;}
+        /* 底部详情栏 */
+        .ticket-bottom{margin-top:24px;padding-top:20px;border-top:1px dashed #ddd;display:flex;gap:40px;flex-wrap:wrap;}
+        .item{font-size:17px;color:#333;}
+        .item span{color:#666;margin-left:6px;}
+    </style>
+</head>
+<body>
+    <div class="top-nav">
+        <div class="nav-left">
+            <span class="nav-logo"><i class="fa fa-train"></i>自助购票系统</span>
+            <a href="{{ url_for('index') }}">首页</a>
+            <a href="{{ url_for('query_train') }}">车次查询</a>
+            <a href="{{ url_for('my_ticket') }}" class="active">我的车票</a>
+            <a href="{{ url_for('my_order') }}">我的订单</a>
+            {% if session.user.get("role","") == "admin" %}
+                <a href="{{ url_for('dashboard') }}">管理员</a>
+            {% endif %}
+        </div>
+        <div class="nav-right">
+            <span>欢迎，{{ session.user.name }}</span>
+            <a href="{{ url_for('logout') }}">退出</a>
+        </div>
+    </div>
+
+    <div class="main-wrap">
+        <h2>我的有效车票</h2>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for c,t in messages %}
+                <div class="alert alert-{{c}} mb-4">{{t}}</div>
+            {% endfor %}
+        {% endwith %}
+
+        {% if tickets | length == 0 %}
+            <div class="empty-box">暂无有效车票，前往车次查询购买车票</div>
+        {% else %}
+            <div class="ticket-list">
+                {% for t in tickets %}
+                <!-- 严格匹配后端SQL11个字段下标 -->
+                {% set order_sn = t[0] | default("") %}
+                {% set train_no = t[1] | default("无") %}
+                {% set travel = t[2] | default("") %}
+                {% set s_time_full = t[3] | default("") %}
+                {% set e_time_full = t[4] | default("") %}
+                {% set seat_type = t[5] | default("无") %}
+                {% set car = t[6] | default(0) %}
+                {% set seat = t[7] | default(0) %}
+                {% set price = t[8] | default(0) %}
+                {% set status = t[9] | default(0) %}
+                {% set create_time = t[10] %}
+
+                <!-- 截取时分用于顶部大号时间 -->
+                {% set s_hm = s_time_full[11:16] if s_time_full and s_time_full|length >= 16 else "" %}
+                {% set e_hm = e_time_full[11:16] if e_time_full and e_time_full|length >= 16 else "" %}
+                <!-- 完整时分日期 2026-05-18 16:25 -->
+                {% set full_start = s_time_full[:16] if s_time_full else "" %}
+                {% set full_end = e_time_full[:16] if e_time_full else "" %}
+                <!-- 拆分出发/到达站点 -->
+                {% set s_sta = travel.split("→")[0] if travel else "" %}
+                {% set e_sta = travel.split("→")[1] if travel else "" %}
+
+                <div class="ticket-card">
+                    <div class="ticket-top">
+                        <!-- 左侧始发 -->
+                        <div class="col-left">
+                            <div class="time-big">{{ s_hm }}</div>
+                            <div class="station-tag">始</div>
+                            <div class="station-name">{{ s_sta }}</div>
+                        </div>
+                        <!-- 中间车次+订单状态 -->
+                        <div class="col-mid">
+                            <div class="train-no">{{ train_no }}</div>
+                            <div class="duration">
+                                <span class="{% if status ==1 %}text-green{% else %}text-orange{% endif %}">
+                                    {% if status == 1 %}已支付{% else %}已改签{% endif %}
+                                </span>
+                            </div>
+                        </div>
+                        <!-- 右侧到达 -->
+                        <div class="col-right">
+                            <div class="time-big">{{ e_hm }}</div>
+                            <div class="station-tag">终</div>
+                            <div class="station-name">{{ e_sta }}</div>
+                        </div>
+                    </div>
+                    <!-- 底部详情栏：订单编号、座位、车厢、票价、完整发车、完整到达 -->
+                    <div class="ticket-bottom">
+                        <div class="item">订单编号：<span>{{ order_sn }}</span></div>
+                        <div class="item">座位类型：<span>{{ seat_type }}</span></div>
+                        <div class="item">车厢座位：
+                            <span>
+                                {% if car > 0 and seat >0 %}
+                                    {{ car }}车厢{{ seat }}号
+                                {% else %}
+                                    暂未分配
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="item">票价：<span>¥{{ price }}.00</span></div>
+                        <div class="item">发车时间：<span>{{ full_start }}</span></div>
+                        <div class="item">到达时间：<span>{{ full_end }}</span></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+</body>
+</html>

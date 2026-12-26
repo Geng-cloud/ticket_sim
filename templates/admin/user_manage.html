@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="max-age=86400">
+    <title>用户管理</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft YaHei";}
+        body{background:#f0f4f9;padding:30px;}
+        .back-link{font-size:20px;color:#0066ff;text-decoration:none;margin-bottom:20px;display:inline-block;}
+        h1{font-size:36px;margin-bottom:24px;}
+        /* 搜索栏 */
+        .search-box{background:#fff;border-radius:12px;padding:20px;margin-bottom:24px;display:flex;gap:12px;align-items:center;}
+        .search-input{width:360px;padding:10px 14px;font-size:17px;border:1px solid #ddd;border-radius:8px;}
+        .search-btn{background:#0066ff;color:#fff;border:none;padding:10px 22px;border-radius:8px;font-size:17px;}
+        .reset-btn{background:#6c757d;color:#fff;border:none;padding:10px 22px;border-radius:8px;font-size:17px;}
+        /* 新增用户卡片 */
+        .add-card{background:#fff;border-radius:16px;padding:28px;margin-bottom:32px;box-shadow:0 4px 20px rgba(0,0,0,0.05);}
+        .add-card h3{font-size:24px;margin-bottom:22px;}
+        .form-row{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:16px;margin-bottom:18px;}
+        .form-item label{display:block;font-size:18px;margin-bottom:8px;color:#333;}
+        .form-item input, .form-item select{width:100%;padding:10px 12px;font-size:17px;border:1px solid #ddd;border-radius:8px;}
+        .create-btn{background:#0066ff;color:#fff;border:none;padding:12px 30px;border-radius:8px;font-size:18px;margin-top:10px;}
+        /* 用户列表卡片 */
+        .list-card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 4px 20px rgba(0,0,0,0.05);}
+        .list-card h3{font-size:24px;margin-bottom:20px;}
+        table{width:100%;border-collapse:collapse;}
+        th{background:#0066ff;color:#fff;padding:14px 10px;text-align:center;font-size:19px;}
+        td{padding:14px 10px;text-align:center;border-bottom:1px solid #eee;font-size:17px;}
+        .del-btn{background:#f5222d;color:#fff;border:none;padding:6px 14px;border-radius:6px;}
+    </style>
+</head>
+<body>
+ <!-- 消息提示块 放在最顶部 -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, msg in messages %}
+            <div style="padding:16px;margin-bottom:20px;border-radius:8px;
+            {% if category == 'success' %}background:#dcfce7;color:#166534;
+            {% elif category == 'danger' %}background:#fee2e2;color:#991b1b;{% endif %}">
+                {{ msg }}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+{% set clear = session.pop('_flashes', None) %}
+    <a href="{{ url_for('dashboard') }}" class="back-link"><i class="fa fa-arrow-left"></i> 返回看板</a>
+    <h1>用户管理</h1>
+
+    <!-- 用户搜索区域 -->
+    <div class="search-box">
+        <form action="{{ url_for('user_manage') }}" method="get" style="display:flex;gap:12px;align-items:center;margin:0;">
+            <input class="search-input" type="text" name="keyword" placeholder="搜索账号/姓名/手机号/权限" value="{{ keyword }}">
+            <button class="search-btn" type="submit"><i class="fa fa-search"></i> 搜索</button>
+            <a href="{{ url_for('user_manage') }}"><button type="button" class="reset-btn">重置</button></a>
+        </form>
+    </div>
+
+    <!-- 新增系统用户 -->
+    <div class="add-card">
+        <h3>新增系统用户</h3>
+        <form action="{{ url_for('add_user') }}" method="post">
+            <div class="form-row">
+                <div class="form-item">
+                    <label>登录账号</label>
+                    <input type="text" name="account" required>
+                </div>
+                <div class="form-item">
+                    <label>用户姓名</label>
+                    <input type="text" name="name" required>
+                </div>
+                <div class="form-item">
+                    <label>登录密码</label>
+                    <input type="text" name="password" required>
+                </div>
+                <div class="form-item">
+                    <label>联系电话</label>
+                    <input type="text" name="phone">
+                </div>
+            </div>
+            <div class="form-item" style="width:220px;margin-bottom:16px;">
+                <label>账号权限</label>
+                <select name="role">
+                    <option value="user">普通购票用户</option>
+                    <option value="admin">系统管理员</option>
+                </select>
+            </div>
+            <button class="create-btn" type="submit">创建账号</button>
+        </form>
+    </div>
+
+    <!-- 全部注册用户列表 -->
+    <div class="list-card">
+        <h3>全部注册用户</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>用户ID</th>
+                    <th>登录账号</th>
+                    <th>姓名</th>
+                    <th>手机号</th>
+                    <th>权限</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if users | length == 0 %}
+                <tr>
+                    <td colspan="6">暂无匹配用户数据</td>
+                </tr>
+                {% else %}
+                {% for item in users %}
+                <tr>
+                    <td>{{ item[0] }}</td>
+                    <td>{{ item[1] }}</td>
+                    <td>{{ item[2] }}</td>
+                    <td>{{ item[3] if item[3] else "None" }}</td>
+                    <td>
+                        {% if item[4] == "admin" %}
+                            <span style="color:#ff7800">管理员</span>
+                        {% else %}
+                            <span style="color:#0066ff">普通用户</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{{ url_for('del_user', uid=item[0]) }}" onclick="return confirm('确定删除该用户？')">
+                            <button class="del-btn">删除</button>
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+</body>
+</html>

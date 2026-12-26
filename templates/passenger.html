@@ -1,0 +1,53 @@
+<!-- 二等座 -->
+<div style="border:1px solid #ddd;border-radius:8px;padding:20px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;">
+    <div>
+        <span>二等座 <span style="color:red;">¥{{ train[6] }}.00</span></span>
+        {% if s2 > 0 %}
+            <span style="color:green;margin-left:10px;">剩余 {{ s2 }} 张</span>
+        {% else %}
+            <span style="color:red;margin-left:10px;">无余票</span>
+        {% endif %}
+    </div>
+    <form action="{{ url_for('pay') }}" method="post" style="margin:0;">
+        <input type="hidden" name="train_id" value="{{ train_id }}">
+        <input type="hidden" name="seat_type" value="2">
+        <input type="hidden" name="price" value="{{ train[6] }}">
+        <button type="submit" style="background:#1677ff;color:white;border:none;border-radius:6px;padding:10px 20px;font-size:16px;" {% if s2 <= 0 %}disabled style="background:#aaa;cursor:not-allowed"{% endif %}>立即购票</button>
+    </form>
+</div>
+
+<!-- 一等座 -->
+<div style="border:1px solid #ddd;border-radius:8px;padding:20px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;">
+    <div>
+        <span>一等座 <span style="color:red;">¥{{ train[7] }}.00</span></span>
+        {% if s1 > 0 %}
+            <span style="color:green;margin-left:10px;">剩余 {{ s1 }} 张</span>
+        {% else %}
+            <span style="color:red;margin-left:10px;">无余票</span>
+        {% endif %}
+    </div>
+    <form action="{{ url_for('pay') }}" method="post" style="margin:0;">
+        <input type="hidden" name="train_id" value="{{ train_id }}">
+        <input type="hidden" name="seat_type" value="1">
+        <input type="hidden" name="price" value="{{ train[7] }}">
+        <button type="submit" style="background:#1677ff;color:white;border:none;border-radius:6px;padding:10px 20px;font-size:16px;" {% if s1 <= 0 %}disabled style="background:#aaa;cursor:not-allowed"{% endif %}>立即购票</button>
+    </form>
+</div>
+
+<!-- 商务座 -->
+<div style="border:1px solid #ddd;border-radius:8px;padding:20px;display:flex;justify-content:space-between;align-items:center;">
+    <div>
+        <span>商务座 <span style="color:red;">¥{{ train[8] }}.00</span></span>
+        {% if sbus > 0 %}
+            <span style="color:green;margin-left:10px;">剩余 {{ sbus }} 张</span>
+        {% else %}
+            <span style="color:red;margin-left:10px;">无余票</span>
+        {% endif %}
+    </div>
+    <form action="{{ url_for('pay') }}" method="post" style="margin:0;">
+        <input type="hidden" name="train_id" value="{{ train_id }}">
+        <input type="hidden" name="seat_type" value="bus">
+        <input type="hidden" name="price" value="{{ train[8] }}">
+        <button type="submit" style="background:#1677ff;color:white;border:none;border-radius:6px;padding:10px 20px;font-size:16px;" {% if sbus <= 0 %}disabled style="background:#aaa;cursor:not-allowed"{% endif %}>立即购票</button>
+    </form>
+</div>
